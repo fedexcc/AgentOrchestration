@@ -6,6 +6,18 @@ from typing import Any, Dict, Optional
 
 
 class Config:
+    _SENSITIVE_KEY_PARTS = {
+        "password",
+        "passwd",
+        "secret",
+        "token",
+        "key",
+        "apikey",
+        "api_key",
+        "auth",
+        "credential",
+    }
+
     def __init__(self, config_path: Optional[str] = None):
         self._data: Dict[str, Any] = {}
         if config_path:
@@ -49,6 +61,27 @@ class Config:
 
     def to_dict(self) -> Dict:
         return self._data
+
+    def to_redacted_dict(self) -> Dict:
+        return self._redact_dict(self._data)
+
+    def _redact_dict(self, value: Any, parent_key: str = "") -> Any:
+        if isinstance(value, dict):
+            redacted = {}
+            for key, nested in value.items():
+                full_key = f"{parent_key}.{key}" if parent_key else key
+                if self._is_sensitive_key(full_key):
+                    redacted[key] = "***REDACTED***"
+                else:
+                    redacted[key] = self._redact_dict(nested, full_key)
+            return redacted
+        if isinstance(value, list):
+            return [self._redact_dict(item, parent_key) for item in value]
+        return value
+
+    def _is_sensitive_key(self, key: str) -> bool:
+        parts = [part.lower() for part in key.split(".")]
+        return any(part in self._SENSITIVE_KEY_PARTS for part in parts)
 
 # 2019-03-14T15:29:32 update
 

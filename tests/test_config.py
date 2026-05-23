@@ -32,6 +32,31 @@ class TestConfig:
         assert data["key1"] == "value1"
         assert data["key2"] == "value2"
 
+    def test_to_redacted_dict_masks_sensitive_keys(self):
+        config = Config()
+        config.set("database.password", "hunter2")
+        config.set("api.token", "abc123")
+        config.set("app.name", "agent-orchestrator")
+
+        redacted = config.to_redacted_dict()
+        assert redacted["database"]["password"] == "***REDACTED***"
+        assert redacted["api"]["token"] == "***REDACTED***"
+        assert redacted["app"]["name"] == "agent-orchestrator"
+
+    def test_to_redacted_dict_masks_sensitive_keys_in_lists(self):
+        config = Config()
+        config.set(
+            "providers",
+            [
+                {"name": "first", "api_key": "secret-1"},
+                {"name": "second", "token": "secret-2"},
+            ],
+        )
+
+        redacted = config.to_redacted_dict()
+        assert redacted["providers"][0]["api_key"] == "***REDACTED***"
+        assert redacted["providers"][1]["token"] == "***REDACTED***"
+
 # 2019-02-01T18:58:35 update
 
 # 2019-07-31T13:45:15 update
