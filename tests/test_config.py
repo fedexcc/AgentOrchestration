@@ -32,6 +32,23 @@ class TestConfig:
         assert data["key1"] == "value1"
         assert data["key2"] == "value2"
 
+    def test_env_override_coerces_int(self, monkeypatch):
+        monkeypatch.setenv("AO_APP_PORT", "8080")
+        config = Config()
+        assert config.get("app.port") == 8080
+        assert isinstance(config.get("app.port"), int)
+
+    def test_env_override_coerces_float(self, monkeypatch):
+        monkeypatch.setenv("AO_RATE_LIMIT", "12.5")
+        config = Config()
+        assert config.get("rate.limit") == 12.5
+        assert isinstance(config.get("rate.limit"), float)
+
+    def test_env_override_keeps_non_numeric_text(self, monkeypatch):
+        monkeypatch.setenv("AO_APP_MODE", "production")
+        config = Config()
+        assert config.get("app.mode") == "production"
+
 # 2019-02-01T18:58:35 update
 
 # 2019-07-31T13:45:15 update

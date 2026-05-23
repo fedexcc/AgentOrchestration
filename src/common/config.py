@@ -21,7 +21,19 @@ class Config:
         for key, value in os.environ.items():
             if key.startswith(prefix):
                 config_key = key[len(prefix):].lower().replace("_", ".")
-                self._set_nested(config_key, value)
+                self._set_nested(config_key, self._coerce_env_value(value))
+
+    @staticmethod
+    def _coerce_env_value(value: str) -> Any:
+        raw = value.strip()
+        if not raw:
+            return value
+        if raw.isdigit() or (raw.startswith("-") and raw[1:].isdigit()):
+            return int(raw)
+        try:
+            return float(raw)
+        except ValueError:
+            return value
 
     def _set_nested(self, key: str, value: Any) -> None:
         parts = key.split(".")
