@@ -1,5 +1,6 @@
 import pytest
 from src.common.metrics import MetricsCollector
+from threading import Event, Thread
 
 
 class TestMetricsCollector:
@@ -30,6 +31,41 @@ class TestMetricsCollector:
         time.sleep(0.01)
         duration = self.metrics.stop_timer("operation")
         assert duration > 0.005
+
+    def test_snapshot_releases_lock_before_histogram_aggregation(self):
+        self.metrics.observe("response.time", 1.0)
+        self.metrics.observe("response.time", 2.0)
+
+        block = Event()
+        release = Event()
+        original_len = list.__len__
+
+        def guarded_len(lst):
+            block.set()
+            release.wait(timeout=1)
+            return original_len(lst)
+
+        import src.common.metrics as metrics_module
+
+        metrics_module.len = guarded_len
+        try:
+            result_holder = {}
+
+            def snapshot_call():
+                result_holder["snapshot"] = self.metrics.snapshot()
+
+            thread = Thread(target=snapshot_call)
+            thread.start()
+            block.wait(timeout=1)
+
+            self.metrics.increment("requests.total")
+            release.set()
+            thread.join(timeout=1)
+
+            assert result_holder["snapshot"]["histograms"]["response.time"]["count"] == 2
+            assert self.metrics.snapshot()["counters"]["requests.total"] == 1
+        finally:
+            metrics_module.len = original_len
 
 # 2019-07-16T09:29:21 update
 
