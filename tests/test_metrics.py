@@ -1,5 +1,6 @@
 import pytest
 from src.common.metrics import MetricsCollector
+import math
 
 
 class TestMetricsCollector:
@@ -16,6 +17,14 @@ class TestMetricsCollector:
         self.metrics.gauge("memory.usage", 85.5)
         snapshot = self.metrics.snapshot()
         assert snapshot["gauges"]["memory.usage"] == 85.5
+
+    def test_gauge_rejects_non_finite_values(self):
+        with pytest.raises(ValueError):
+            self.metrics.gauge("memory.usage", math.nan)
+        with pytest.raises(ValueError):
+            self.metrics.gauge("memory.usage", math.inf)
+        with pytest.raises(ValueError):
+            self.metrics.gauge("memory.usage", -math.inf)
 
     def test_observe(self):
         self.metrics.observe("response.time", 0.5)
