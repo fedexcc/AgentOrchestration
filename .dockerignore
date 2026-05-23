@@ -1,0 +1,26 @@
+# Local environment and secrets
+.env
+.env.*
+*.local
+*.secret
+*.key
+*.pem
+
+# Python cache and virtual environments
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Logs and debug output
+*.log
+logs/
+debug/
+tmp/
+
+# Build and VCS artifacts
+.git/
+dist/
+build/
