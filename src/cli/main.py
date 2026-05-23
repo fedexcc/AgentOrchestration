@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from pathlib import Path
 
 from src.common.config import Config
 from src.common.logging import configure_logging
@@ -33,6 +34,11 @@ def cli():
         configure_logging("DEBUG")
     else:
         configure_logging("INFO")
+
+    config_path = None
+    if args.config:
+        config_path = str(Path(args.config).expanduser().resolve())
+    Config(config_path)
 
     if args.command == "init":
         print(f"Initializing project: {args.name}")
