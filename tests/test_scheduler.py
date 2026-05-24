@@ -36,6 +36,21 @@ class TestTaskScheduler:
         task = asyncio.run(self.scheduler.dequeue())
         assert self.scheduler.fail(task["id"])
 
+    def test_fail_task_respects_retry_limit_across_requeues(self):
+        self.scheduler.enqueue({"type": "test"})
+        import asyncio
+
+        task = asyncio.run(self.scheduler.dequeue())
+        assert self.scheduler.fail(task["id"]) is True
+
+        task = asyncio.run(self.scheduler.dequeue())
+        assert task["retries"] == 1
+        assert self.scheduler.fail(task["id"]) is True
+
+        task = asyncio.run(self.scheduler.dequeue())
+        assert task["retries"] == 2
+        assert self.scheduler.fail(task["id"]) is False
+
 # 2019-01-09T19:07:03 update
 
 # 2019-02-18T12:30:02 update
