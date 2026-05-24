@@ -8,11 +8,12 @@ from typing import Any, Callable, Dict, Optional
 def task(name: Optional[str] = None, retries: int = 0, timeout: int = 300):
     """Decorator for marking a method as an agent task handler."""
     def decorator(func: Callable) -> Callable:
-        func.__task_config__ = {
+        task_config = {
             "name": name or func.__name__,
             "retries": retries,
             "timeout": timeout,
         }
+        func.__task_config__ = task_config
 
         @functools.wraps(func)
         async def wrapper(*args, **kwargs):
@@ -25,6 +26,9 @@ def task(name: Optional[str] = None, retries: int = 0, timeout: int = 300):
             except asyncio.TimeoutError:
                 raise TimeoutError(f"Task {name or func.__name__} timed out after {timeout}s")
 
+        # Preserve task metadata on both function and returned wrapper to
+        # support class-level introspection on decorated methods.
+        wrapper.__task_config__ = task_config
         return wrapper
     return decorator
 
