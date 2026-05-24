@@ -1,13 +1,37 @@
 """CLI entry point for the agent orchestrator."""
 
 import argparse
+import os
 import sys
 
 from src.common.config import Config
 from src.common.logging import configure_logging
 
 
-def cli():
+def _handle_init(args) -> int:
+    print(f"Initializing project: {args.name}")
+    return 0
+
+
+def _handle_deploy(args) -> int:
+    if not os.path.exists(args.manifest):
+        print(f"Deploy failed: manifest not found: {args.manifest}", file=sys.stderr)
+        return 2
+    print(f"Deploying agent from manifest: {args.manifest}")
+    return 0
+
+
+def _handle_status(args) -> int:
+    print("Checking agent status...")
+    return 0
+
+
+def _handle_logs(args) -> int:
+    print(f"Fetching logs for agent: {args.agent_id}")
+    return 0
+
+
+def cli(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Agent Orchestrator CLI")
     parser.add_argument("--config", "-c", help="Path to config file")
     parser.add_argument("--verbose", "-v", action="store_true", help="Enable verbose output")
@@ -27,7 +51,7 @@ def cli():
     logs_parser.add_argument("agent_id", help="Agent ID")
     logs_parser.add_argument("--tail", "-t", type=int, default=50, help="Number of lines")
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     if args.verbose:
         configure_logging("DEBUG")
@@ -35,20 +59,20 @@ def cli():
         configure_logging("INFO")
 
     if args.command == "init":
-        print(f"Initializing project: {args.name}")
+        return _handle_init(args)
     elif args.command == "deploy":
-        print(f"Deploying agent from manifest: {args.manifest}")
+        return _handle_deploy(args)
     elif args.command == "status":
-        print("Checking agent status...")
+        return _handle_status(args)
     elif args.command == "logs":
-        print(f"Fetching logs for agent: {args.agent_id}")
+        return _handle_logs(args)
     else:
         parser.print_help()
-        sys.exit(1)
+        return 1
 
 
 if __name__ == "__main__":
-    cli()
+    sys.exit(cli())
 
 # 2019-01-03T18:44:00 update
 
