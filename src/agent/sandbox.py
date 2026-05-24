@@ -3,6 +3,7 @@
 import os
 import tempfile
 import resource
+import re
 from typing import Dict, Optional
 from pathlib import Path
 
@@ -15,12 +16,23 @@ class ResourceLimits:
 
 
 class AgentSandbox:
+    _AGENT_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
+
     def __init__(self, base_path: Optional[str] = None):
         self.base_path = Path(base_path or tempfile.mkdtemp(prefix="ao_sandbox_"))
         self._sandboxes: Dict[str, Path] = {}
 
     def create(self, agent_id: str, limits: Optional[ResourceLimits] = None) -> Path:
-        sandbox_path = self.base_path / agent_id
+        if not isinstance(agent_id, str) or not self._AGENT_ID_PATTERN.match(agent_id):
+            raise ValueError("invalid agent_id")
+        if "/" in agent_id or "\\" in agent_id or ".." in agent_id:
+            raise ValueError("invalid agent_id")
+
+        base_resolved = self.base_path.resolve()
+        sandbox_path = (base_resolved / agent_id).resolve()
+        if base_resolved not in sandbox_path.parents:
+            raise ValueError("sandbox path escapes base_path")
+
         sandbox_path.mkdir(parents=True, exist_ok=True)
         self._sandboxes[agent_id] = sandbox_path
         return sandbox_path
